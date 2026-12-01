@@ -5,3 +5,4 @@
 **AI & Data** - Егор
 
 **Delivery & Business** - Матвей
+Георгий Васильев 
