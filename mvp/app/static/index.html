@@ -114,6 +114,12 @@
       <div class="status"><span id="status-dot" class="dot"></span><span id="status-text">Обновляем данные</span></div>
     </header>
 
+    <section id="payment-card" class="card" hidden>
+      <h2 id="payment-heading" class="section-title">Реквизиты для перевода</h2>
+      <p id="payment-info" class="helper payment"></p>
+      <div class="actions"><button id="copy-payment" class="secondary">Скопировать реквизиты</button></div>
+    </section>
+
     <div id="message" class="notice" role="alert" hidden></div>
     <section class="card">
       <h2 class="section-title">Блюда</h2>
@@ -124,12 +130,6 @@
     <section class="card amount-card" aria-live="polite">
       <div><div class="eyebrow" id="amount-label">ТВОЯ СУММА</div><div class="helper" id="amount-note">Обновляется после отметок</div></div>
       <div class="amount" id="amount">—</div>
-    </section>
-
-    <section id="payment-card" class="card" hidden>
-      <h2 class="section-title">Перевод плательщику</h2>
-      <p id="payment-info" class="helper payment"></p>
-      <div class="actions"><button id="copy-payment" class="secondary">Скопировать реквизиты</button></div>
     </section>
 
     <section id="payer-card" class="card" hidden>
@@ -220,7 +220,9 @@
         const meta = document.createElement("div");
         meta.className = "item-meta";
         meta.textContent = item.type === "shared"
-          ? `Общее · ${item.claims_count} отметок`
+          ? item.claims_count
+            ? `Общее · делят ${item.claims_count} чел.`
+            : "Общее · делится между отметившимися"
           : item.claims_count ? "Индивидуальное · занято" : "Индивидуальное";
         info.append(name, meta);
         const price = document.createElement("div");
@@ -230,7 +232,13 @@
 
         if (state.status !== "closed") {
           const occupied = item.type === "single" && item.claims_count > 0 && !item.mine;
-          const action = item.mine ? "Снять" : occupied ? "Занято" : "Я ел";
+          const action = item.mine
+            ? "Снять"
+            : occupied
+              ? "Занято"
+              : item.type === "shared" && item.claims_count > 0
+                ? "Я тоже ел"
+                : "Я ел";
           row.append(button(action, item.mine ? "secondary small-button" : "primary small-button",
             () => toggle(item), occupied || busy));
         } else if (item.mine) {
@@ -274,8 +282,11 @@
       $("amount-label").textContent = me.is_payer ? "ТЫ ОПЛАТИЛ" : closed ? "ТВОЯ ДОЛЯ" : "ТВОЯ СУММА";
       $("amount-note").textContent = closed ? "Итоговая сумма по твоим отметкам" : "Пересчитывается после каждой отметки";
 
-      const showPayment = !me.is_payer && !!me.payment_info && me.amount > 0;
+      const showPayment = !!me.payment_info;
       $("payment-card").hidden = !showPayment;
+      $("payment-heading").textContent = me.is_payer
+        ? "Ваши реквизиты для перевода"
+        : "Перевод плательщику";
       $("payment-info").textContent = me.payment_info || "";
       $("payer-card").hidden = !me.is_payer;
       const checkLink = `https://t.me/checkspliter_bot/checkspliter?startapp=check_${state.id}`;
